@@ -1,8 +1,8 @@
 #! /usr/local/bin/ruby
 
 
-@@lib_path = File.join(File.dirname(__FILE__), "..", "lib")
-$:.unshift @@lib_path 
+lib_path = File.join(File.dirname(__FILE__), "..", "lib")
+$:.unshift lib_path 
 
 require 'test/unit'
 require 'rexml/document'
@@ -22,13 +22,9 @@ class TestDoctype < Test::Unit::TestCase
     <r/>
     XMLEND
     @doctype1 = REXML::Document.new(document_string1).doctype
-    
+
+    # (PUBLIC-without-SYSTEM case removed -- not valid XML; see CHANGES.)
     @pubid = "TEST_ID"
-    document_string2 = <<-"XMLEND"
-    <!DOCTYPE r PUBLIC "#{@pubid}">
-    <r/>
-    XMLEND
-    @doctype2 = REXML::Document.new(document_string2).doctype
 
     document_string3 = <<-"XMLEND"
     <!DOCTYPE r PUBLIC "#{@pubid}" "#{@sysid}">
@@ -40,13 +36,11 @@ class TestDoctype < Test::Unit::TestCase
    
   def test_public
     assert_equal(nil, @doctype1.public)
-    assert_equal(@pubid, @doctype2.public)
     assert_equal(@pubid, @doctype3.public)
   end
-  
+
   def test_system
     assert_equal(@sysid, @doctype1.system)
-    assert_equal(nil, @doctype2.system)
     assert_equal(@sysid, @doctype3.system)
   end
 

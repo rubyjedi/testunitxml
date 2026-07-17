@@ -4,6 +4,12 @@ require 'rexml/document'
 require 'test/unit/xml/attributes_mixin' # Must be required after rexml/document
 require 'test/unit/xml/doctype_mixin' # Must be required after rexml/document
 require 'test/unit/xml/notationdecl_mixin' # Must be required after rexml/document
+# Prefer the real test-unit gem over any bundled stdlib shim; see CHANGES.
+begin
+  gem 'test-unit'
+rescue Exception
+  nil
+end
 require 'test/unit'
 require 'test/unit/xml/conditionals'
 require 'test/unit/xml/xmlequalfilter'

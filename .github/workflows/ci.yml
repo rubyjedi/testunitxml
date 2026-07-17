@@ -1,0 +1,145 @@
+name: CI
+
+on:
+  push:
+    branches: [master, cleanup-2026]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+jobs:
+  # Same architecture as soap4r-ng's own CI (this project's main consumer).
+  test:
+    name: Ruby ${{ matrix.ruby }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby:
+          - '2.1.10'
+          - '2.2.10'
+          - '2.3.8'
+          - '2.4.10'
+          - '2.5.9'
+          - '2.6.10'
+          - '2.7.8'
+          - '3.0.7'
+          - '3.1.7'
+          - '3.2.11'
+          - '3.3.11'
+          - '3.4.10'
+          - '4.0.5'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run test suite
+        run: |
+          docker run --rm -v "${{ github.workspace }}":/repo-ro:ro ruby:${{ matrix.ruby }} bash -c '
+            set -e
+            mkdir -p /app && cp -r /repo-ro/. /app/ && cd /app
+            # Not needed on every version; don't fail the job if it isn't.
+            gem install test-unit --no-document 2>&1 || true
+            ruby test/ts_testunitxml.rb
+          '
+
+  # No official Docker Hub image for either version; built from source via
+  # rbenv/ruby-build (Dockerfile.legacy, borrowed from soap4r-ng's own CI).
+  test-legacy-source-build:
+    name: Ruby ${{ matrix.ruby }} (built from source via rbenv)
+    runs-on: ubuntu-latest
+    # 1.9.3 has its own narrow, understood test-framework issue -- see
+    # CHANGES. Not present on 2.0.0 or any other version in this matrix.
+    continue-on-error: ${{ matrix.ruby == '1.9.3-p551' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby:
+          - '1.9.3-p551'
+          - '2.0.0-p648'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: |
+          docker build -f .github/docker/Dockerfile.legacy \
+            --build-arg RUBY_VERSION=${{ matrix.ruby }} \
+            -t testunitxml-legacy:${{ matrix.ruby }} .github/docker
+
+      - name: Run test suite
+        run: |
+          docker run --rm -v "${{ github.workspace }}":/repo-ro:ro testunitxml-legacy:${{ matrix.ruby }} bash -c '
+            set -e
+            mkdir -p /app && cp -r /repo-ro/. /app/ && cd /app
+            rbenv rehash 2>&1 || true
+            gem install test-unit --no-document 2>&1 \
+              || gem install test-unit --no-ri --no-rdoc 2>&1
+            ruby test/ts_testunitxml.rb
+          '
+
+  # No official Docker Hub image; built from source against a vendored
+  # OpenSSL (Dockerfile.legacy187, borrowed from soap4r-ng's own CI).
+  test-ruby-1_8_7:
+    name: Ruby 1.8.7 (built from source, vendored OpenSSL)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Ruby 1.8.7 image
+        run: docker build -f .github/docker/Dockerfile.legacy187 -t testunitxml-ruby187 .github/docker
+
+      - name: Run test suite
+        run: |
+          docker run --rm -v "${{ github.workspace }}":/repo-ro:ro testunitxml-ruby187 bash -c '
+            set -e
+            mkdir -p /app && cp -r /repo-ro/. /app/ && cd /app
+            ruby test/ts_testunitxml.rb
+          '
+
+  # Aggregates every job above into one markdown table on the run's summary
+  # page. Same approach as soap4r-ng's own CI.
+  summary:
+    name: Test Matrix Summary
+    needs: [test, test-legacy-source-build, test-ruby-1_8_7]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { data } = await github.rest.actions.listJobsForWorkflowRun({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              run_id: context.runId,
+              per_page: 100,
+            });
+
+            const icon = (conclusion) => {
+              switch (conclusion) {
+                case 'success': return ':white_check_mark:';
+                case 'skipped': return ':heavy_minus_sign:';
+                case 'cancelled': return ':no_entry_sign:';
+                case null: return ':hourglass:'; // still in progress
+                default: return ':x:'; // failure, timed_out, action_required, etc.
+              }
+            };
+
+            // addTable() emits a real <table>, not markdown pipe syntax --
+            // a markdown table right after addHeading()'s <h2> doesn't
+            // render as a table at all (GFM block-adjacency rule).
+            const rows = [
+              [
+                { data: 'Job', header: true },
+                { data: 'Result', header: true },
+              ],
+            ];
+            for (const job of data.jobs) {
+              if (job.name === 'Test Matrix Summary') continue;
+              rows.push([job.name, `${icon(job.conclusion)} ${job.conclusion ?? 'in progress'}`]);
+            }
+
+            await core.summary
+              .addHeading('Test Matrix Results')
+              .addTable(rows)
+              .write();

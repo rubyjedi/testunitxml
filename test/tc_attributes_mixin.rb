@@ -1,8 +1,8 @@
 #! /usr/local/bin/ruby
 
 
-@@lib_path = File.join(File.dirname(__FILE__), "..", "lib")
-$:.unshift @@lib_path 
+lib_path = File.join(File.dirname(__FILE__), "..", "lib")
+$:.unshift lib_path 
 
 require 'test/unit'
 require 'rexml/document'

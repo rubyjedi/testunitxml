@@ -1,7 +1,7 @@
 #! /usr/bin/ruby
 
-@@lib_path = File.join(File.dirname(__FILE__), "..", "lib")
-$:.unshift @@lib_path 
+lib_path = File.join(File.dirname(__FILE__), "..", "lib")
+$:.unshift lib_path 
 $:.unshift File.dirname(__FILE__)
 
 require 'test/unit'
