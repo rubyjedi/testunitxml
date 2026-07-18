@@ -2,8 +2,8 @@
 #
 #  Created by Henrik Mårtensson on 2007-02-17.
 #  Copyright (c) 2007. All rights reserved.
-@@lib_path = File.join(File.dirname(__FILE__), "..", "lib")
-$:.unshift @@lib_path 
+lib_path = File.join(File.dirname(__FILE__), "..", "lib")
+$:.unshift lib_path 
 
 require "test/unit"
 

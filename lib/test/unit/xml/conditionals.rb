@@ -82,8 +82,7 @@ module Test
         def compare_attributes(expected_attributes, actual_attributes)
           return false unless attribute_count(expected_attributes) == attribute_count(actual_attributes)
           expected_attributes.each_attribute do |expected_attribute|
-            expected_prefix = expected_attribute.prefix()
-            unless expected_prefix == 'xmlns' then
+            unless namespace_declaration?(expected_attribute) then
               expected_name = expected_attribute.name
               expected_namespace = expected_attribute.namespace
               actual_attribute = actual_attributes.get_attribute_ns(expected_namespace, expected_name)
@@ -93,10 +92,17 @@ module Test
           end
           true
         end
-        
+
+        # Covers both xmlns:foo="..." (prefix "xmlns") and bare
+        # xmlns="..." (name "xmlns") -- see CHANGES.
+        def namespace_declaration?(attribute)
+          attribute.prefix == 'xmlns' || attribute.name == 'xmlns'
+        end
+
         def attribute_count(attributes)
-          # Do not count namespace declarations
-          attributes.size - attributes.prefixes.size
+          # Do not count namespace declarations.
+          declaration_count = attributes.to_a.count { |a| namespace_declaration?(a) }
+          attributes.size - declaration_count
         end
             
         def compare_texts(expected_node, actual_node)

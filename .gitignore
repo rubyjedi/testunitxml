@@ -1,0 +1,6 @@
+/docs/html
+/pkg
+*.gem
+Gemfile.lock
+.bundle/
+coverage/

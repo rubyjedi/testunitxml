@@ -1,5 +1,54 @@
 = Changes
 
+== Unreleased (cleanup-2026 branch)
+
+* Fixed a real crash on Ruby 3.0+: the test suite runner and every
+  <tt>test/tc_*.rb</tt> file assigned a class variable
+  (<tt>@@lib_path</tt>) at the top level, which went from a warning to a
+  hard <tt>RuntimeError</tt> starting in Ruby 3.0. Switched to a local
+  variable.
+* Fixed a real bug in <tt>get_attribute_ns</tt>
+  (<tt>attributes_mixin.rb</tt>) and <tt>compare_attributes</tt>
+  (<tt>conditionals.rb</tt>): neither correctly recognized a bare default
+  namespace declaration (<tt>xmlns="..."</tt>, as opposed to a prefixed
+  one like <tt>xmlns:foo="..."</tt>) as a namespace declaration, so it
+  could be mismatched against an unrelated same-named attribute, or
+  miscounted when comparing two elements' attribute sets. Confirmed this
+  broke <tt>assert_xml_equal(doc, doc)</tt> outright (comparing a
+  document against itself returned +false+) whenever any element in the
+  document declared its own default namespace.
+* Fixed two invalid-XML test fixtures that older/more lenient REXML
+  releases silently tolerated but current REXML (3.4.4+, bundled with
+  Ruby 3.4/4.0) correctly rejects: a DOCTYPE with a PUBLIC identifier and
+  no SYSTEM identifier (not valid per the DTD grammar -- removed, since
+  no valid XML document can express it), and an XML declaraton with
+  <tt>standalone</tt> before <tt>encoding</tt> (the XMLDecl grammar
+  requires <tt>encoding</tt> first).
+* Normalized CRLF line endings to LF throughout.
+* Fixed the README's character encoding (was Latin-1, rendering the
+  author's name as mojibake); removed documentation for the
+  <tt>setup.rb</tt> install method (that file was removed years ago);
+  updated the Contact section to point at the current maintainer.
+* Removed a dead, second <tt>Gem::Specification</tt> block in the
+  Rakefile (predated <tt>testunitxml.gemspec</tt>, never cleaned up
+  afterward) that carried stale, conflicting contact info.
+* Added <tt>license</tt> and <tt>required_ruby_version</tt> to the
+  gemspec.
+* Added a GitHub Actions CI matrix testing Ruby 1.8.7 through 4.0.5.
+
+== Version 0.1.6 - 0.1.7.3 (rubyjedi fork)
+
+* Forked as <tt>rubyjedi-testunitxml</tt> on Gemcutter/RubyGems.
+* Fixed a Ruby 1.9 compatibility bug in <tt>conditionals.rb</tt>.
+* Fixed a bug (backtick used where an apostrophe was meant) in a regex.
+* Fixed the NotationDecl mixin duplicate-loading on modern REXML.
+* Added <tt>undef</tt> guards to the mixins before they redefine
+  REXML methods, quelling verbose-mode warnings.
+* Removed the stale <tt>setup.rb</tt> install script in favor of Gem
+  packaging.
+* Added a proper <tt>testunitxml.gemspec</tt>.
+* Freshened up the Rakefile for currently-maintained Ruby versions.
+
 == Version 0.1.5
 
 * Fixed a bug when comparing attributes containing entity references.

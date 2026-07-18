@@ -1,4 +1,4 @@
-<?xml version="1.0" standalone="yes" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <book xmlns="http://www.henrikmartensson.org/ns/testunitxml/test1">
 	<chapter id="a" type="">
 		<title>First Chapter</title>

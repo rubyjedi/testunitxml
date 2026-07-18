@@ -11,6 +11,8 @@ module REXML
     undef :get_attribute_ns if method_defined? :get_attribute_ns
     def get_attribute_ns(namespace, name)
       each_attribute() { |attribute|
+        # Exclude namespace declarations (see CHANGES).
+        next if attribute.prefix == 'xmlns' || attribute.name == 'xmlns'
         if name == attribute.name &&
            namespace == attribute.namespace()
           return attribute
